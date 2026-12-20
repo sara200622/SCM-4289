@@ -9,12 +9,15 @@ public static class RentalEndpoints
 
     public static void MapRentalEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/rentals", Create);
-        app.MapGet("/api/rentals/{id}", GetById);
-        app.MapPut("/api/rentals/{id}", Update);
-        app.MapDelete("/api/rentals/{id}", Cancel);
-        app.MapGet("/api/resources/{resourceId}", GetResource);
-        app.MapPost("/api/admin/reset", Reset);
+        // Every /api request needs a valid JWT. PUT, DELETE and reset also need the "admin" role.
+        var api = app.MapGroup("/api").RequireAuthorization();
+
+        api.MapPost("/rentals", Create);
+        api.MapGet("/rentals/{id}", GetById);
+        api.MapPut("/rentals/{id}", Update).RequireAuthorization("AdminOnly");
+        api.MapDelete("/rentals/{id}", Cancel).RequireAuthorization("AdminOnly");
+        api.MapGet("/resources/{resourceId}", GetResource);
+        api.MapPost("/admin/reset", Reset).RequireAuthorization("AdminOnly");
     }
 
     // ---- helpers ----

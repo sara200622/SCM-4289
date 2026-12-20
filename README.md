@@ -10,5 +10,16 @@
 
 ## Run locally
 1. `run-credits-service.cmd`  (Service B, gRPC on port 5002)
-2. `run-rental-service.cmd`   (Service A, REST on port 5001)
-3. `powershell -ExecutionPolicy Bypass -File tests\smoke.ps1`
+2. `run-rental-service.cmd`   (Service A, REST on port 5001). On first start it creates `secrets\jwt-key.txt`
+   (random signing key, ignored by Git) and passes it to the service as the environment variable `Jwt__Key`.
+3. Tests:
+   - `powershell -ExecutionPolicy Bypass -File tests\smoke.ps1`
+   - `powershell -ExecutionPolicy Bypass -File tests\security.ps1`
+
+## Token generation (dummy accounts)
+```
+powershell -ExecutionPolicy Bypass -File tools\make-token.ps1 -User alice -Role user
+powershell -ExecutionPolicy Bypass -File tools\make-token.ps1 -User admin1 -Role admin
+```
+Use it as `Authorization: Bearer <token>`. Tokens are HS256 JWTs checked for signature, expiry, issuer and audience.
+PUT, DELETE and `/api/admin/reset` need the `admin` role (a valid user token gets HTTP 403).
