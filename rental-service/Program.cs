@@ -19,6 +19,7 @@ var minDays = builder.Configuration.GetValue<int?>("businessRule:minDays") ?? 1;
 var maxDays = builder.Configuration.GetValue<int?>("businessRule:maxDays") ?? 4;
 builder.Services.AddSingleton(new RentalRules(minDays, maxDays));
 builder.Services.AddSingleton<RentalStore>();
+builder.Services.AddSingleton<SubscriptionHub>();
 
 // ---- JWT security: the signing key is a secret supplied at runtime (env var Jwt__Key) ----
 var jwtKey = builder.Configuration["Jwt:Key"];
@@ -55,8 +56,10 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
+app.UseWebSockets();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapRentalEndpoints();
+app.MapWebSocketEndpoints();
 app.Run();

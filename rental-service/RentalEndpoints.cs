@@ -46,9 +46,19 @@ public static class RentalEndpoints
                              statusCode: 503, title: "Service unavailable")
     };
 
+    // WebSocket event sent to subscribers of the affected resource
+    private static object Event(string type, RentalTransaction tx, int remaining) => new
+    {
+        type,
+        transactionId = tx.Id,
+        resourceId = tx.ResourceId,
+        remainingCapacity = remaining
+    };
+
     // ---- endpoints ----
     private static async Task<IResult> Create(
-        RentalRequest req, Availability.AvailabilityClient grpc, RentalStore store, RentalRules rules)
+        RentalRequest req, Availability.AvailabilityClient grpc, RentalStore store,
+        RentalRules rules, SubscriptionHub hub)
     {
         var errors = Validate(req.ResourceId, true, req.Quantity, req.Days, req.Renter, rules);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
@@ -66,9 +76,10 @@ public static class RentalEndpoints
         await store.Gate.WaitAsync();
         try
         {
+            CapacityReply reply;
             try
             {
-                await grpc.ReserveAsync(new ReserveRequest
+                reply = await grpc.ReserveAsync(new ReserveRequest
                 {
                     TransactionId = tx.Id,
                     ResourceId = tx.ResourceId,
@@ -78,6 +89,7 @@ public static class RentalEndpoints
             catch (RpcException ex) { return MapError(ex); }
 
             store.Items[tx.Id] = tx;   // saved only after Service B accepted
+            await hub.PublishAsync(tx.ResourceId, Event("RentalCreated", tx, reply.RemainingCapacity));
             return Results.Created($"/api/rentals/{tx.Id}", tx);
         }
         finally { store.Gate.Release(); }
@@ -88,7 +100,7 @@ public static class RentalEndpoints
 
     private static async Task<IResult> Update(
         string id, RentalUpdateRequest req, Availability.AvailabilityClient grpc,
-        RentalStore store, RentalRules rules)
+        RentalStore store, RentalRules rules, SubscriptionHub hub)
     {
         var errors = Validate(null, false, req.Quantity, req.Days, req.Renter, rules);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
@@ -101,9 +113,10 @@ public static class RentalEndpoints
                 return Results.Problem(detail: "A cancelled rental cannot be updated.", statusCode: 409, title: "Conflict");
 
             var newCredits = req.Quantity * req.Days;
+            CapacityReply reply;
             try
             {
-                await grpc.AdjustAsync(new AdjustRequest { TransactionId = id, NewCredits = newCredits },
+                reply = await grpc.AdjustAsync(new AdjustRequest { TransactionId = id, NewCredits = newCredits },
                     deadline: Deadline());
             }
             catch (RpcException ex) { return MapError(ex); }
@@ -112,12 +125,14 @@ public static class RentalEndpoints
             tx.Days = req.Days;
             tx.Credits = newCredits;
             tx.Renter = req.Renter!.Trim();
+            await hub.PublishAsync(tx.ResourceId, Event("RentalUpdated", tx, reply.RemainingCapacity));
             return Results.Ok(tx);
         }
         finally { store.Gate.Release(); }
     }
 
-    private static async Task<IResult> Cancel(string id, Availability.AvailabilityClient grpc, RentalStore store)
+    private static async Task<IResult> Cancel(
+        string id, Availability.AvailabilityClient grpc, RentalStore store, SubscriptionHub hub)
     {
         await store.Gate.WaitAsync();
         try
@@ -126,13 +141,15 @@ public static class RentalEndpoints
             if (tx.Status != "Active")
                 return Results.Problem(detail: "This rental is already cancelled.", statusCode: 409, title: "Conflict");
 
+            CapacityReply reply;
             try
             {
-                await grpc.ReleaseAsync(new ReleaseRequest { TransactionId = id }, deadline: Deadline());
+                reply = await grpc.ReleaseAsync(new ReleaseRequest { TransactionId = id }, deadline: Deadline());
             }
             catch (RpcException ex) { return MapError(ex); }
 
             tx.Status = "Cancelled";
+            await hub.PublishAsync(tx.ResourceId, Event("RentalCancelled", tx, reply.RemainingCapacity));
             return Results.NoContent();
         }
         finally { store.Gate.Release(); }

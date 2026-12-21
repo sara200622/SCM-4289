@@ -23,3 +23,13 @@ powershell -ExecutionPolicy Bypass -File tools\make-token.ps1 -User admin1 -Role
 ```
 Use it as `Authorization: Bearer <token>`. Tokens are HS256 JWTs checked for signature, expiry, issuer and audience.
 PUT, DELETE and `/api/admin/reset` need the `admin` role (a valid user token gets HTTP 403).
+
+## WebSocket (Service A)
+Endpoint: `ws://localhost:5001/ws`. The handshake needs the header `Authorization: Bearer <token>` (401 without it).
+Client messages (JSON): `{"action":"subscribe","resourceId":"4289-R1"}` or `{"action":"unsubscribe","resourceId":"4289-R1"}`.
+Replies: `subscribed` / `unsubscribed` or `{"type":"error","message":"..."}`.
+After a successful REST create, update or cancel, subscribers of that resource receive
+`{"type":"RentalCreated|RentalUpdated|RentalCancelled","transactionId":"...","resourceId":"...","remainingCapacity":N}`.
+
+- Console client: `run-ws-listener.cmd 4289-R1` (leave it open, then use the REST API in another window).
+- Automated test: `run-ws-selftest.cmd`
