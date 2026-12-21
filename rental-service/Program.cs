@@ -62,4 +62,5 @@ app.UseAuthorization();
 
 app.MapRentalEndpoints();
 app.MapWebSocketEndpoints();
+app.MapSoapEndpoints();
 app.Run();

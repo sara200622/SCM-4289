@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions name="AvailabilityService"
+    targetNamespace="urn:scm-4289:availability"
+    xmlns:tns="urn:scm-4289:availability"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <wsdl:types>
+    <xsd:schema targetNamespace="urn:scm-4289:availability" elementFormDefault="qualified">
+      <xsd:element name="GetAvailabilityRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="resourceId" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="GetAvailabilityResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="resourceId" type="xsd:string"/>
+            <xsd:element name="remainingCapacity" type="xsd:int"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ResourceNotFound">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="resourceId" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="GetAvailabilityIn">
+    <wsdl:part name="parameters" element="tns:GetAvailabilityRequest"/>
+  </wsdl:message>
+  <wsdl:message name="GetAvailabilityOut">
+    <wsdl:part name="parameters" element="tns:GetAvailabilityResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ResourceNotFoundFault">
+    <wsdl:part name="detail" element="tns:ResourceNotFound"/>
+  </wsdl:message>
+
+  <wsdl:portType name="AvailabilityPortType">
+    <wsdl:operation name="GetAvailability">
+      <wsdl:input message="tns:GetAvailabilityIn"/>
+      <wsdl:output message="tns:GetAvailabilityOut"/>
+      <wsdl:fault name="ResourceNotFound" message="tns:ResourceNotFoundFault"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="AvailabilitySoapBinding" type="tns:AvailabilityPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetAvailability">
+      <soap:operation soapAction="urn:scm-4289:availability/GetAvailability"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="ResourceNotFound"><soap:fault name="ResourceNotFound" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="AvailabilityService">
+    <wsdl:port name="AvailabilitySoapPort" binding="tns:AvailabilitySoapBinding">
+      <soap:address location="http://localhost:5001/soap"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

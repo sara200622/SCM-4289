@@ -13,5 +13,6 @@
   <ItemGroup>
     <Protobuf Include="..\proto\availability.proto" GrpcServices="Client" Link="Protos\availability.proto" />
     <Content Include="..\assignment-config.json" Link="assignment-config.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <Content Include="..\contracts\availability.wsdl" Link="availability.wsdl" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

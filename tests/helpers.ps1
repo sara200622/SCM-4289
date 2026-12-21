@@ -56,3 +56,46 @@ function Write-Summary() {
     if ($global:fails -eq 0) { Write-Host "ALL CHECKS PASSED" -ForegroundColor Green }
     else { Write-Host ("{0} CHECK(S) FAILED" -f $global:fails) -ForegroundColor Red }
 }
+
+# ---- SOAP helpers ----
+Add-Type -AssemblyName System.Net.Http
+
+# Uses HttpClient (it does not throw on HTTP 500, which is the status of every SOAP 1.1 Fault).
+function Invoke-Soap($xml) {
+    $client = New-Object System.Net.Http.HttpClient
+    try {
+        $req = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Post, ($global:base + "/soap"))
+        $req.Content = New-Object System.Net.Http.StringContent($xml, [System.Text.Encoding]::UTF8, "text/xml")
+        $req.Headers.Add("SOAPAction", "urn:scm-4289:availability/GetAvailability")
+        $resp = $client.SendAsync($req).GetAwaiter().GetResult()
+        $text = $resp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        return [pscustomobject]@{ Code = [int]$resp.StatusCode; Content = $text }
+    } catch {
+        return [pscustomobject]@{ Code = 0; Content = $_.Exception.Message }
+    } finally {
+        $client.Dispose()
+    }
+}
+
+function Show-Result($res) { return ("HTTP " + $res.Code + " " + $res.Content) }
+
+function New-SoapRequest($resourceId) {
+    return ('<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="urn:scm-4289:availability"><soap:Body><tns:GetAvailabilityRequest><tns:resourceId>' + $resourceId + '</tns:resourceId></tns:GetAvailabilityRequest></soap:Body></soap:Envelope>')
+}
+
+function Get-XmlValue($content, $localName) {
+    try {
+        $x = [xml]$content
+        $n = $x.SelectSingleNode("//*[local-name()='" + $localName + "']")
+        if ($n) { return $n.InnerText }
+    } catch { }
+    return $null
+}
+
+function Assert($title, [bool]$ok, $detail) {
+    if (-not $ok) { $global:fails++ }
+    $tag = if ($ok) { "PASS" } else { "FAIL" }
+    $color = if ($ok) { "Green" } else { "Red" }
+    Write-Host ("[{0}] {1}" -f $tag, $title) -ForegroundColor $color
+    if ($detail) { Write-Host ("       " + $detail) -ForegroundColor DarkGray }
+}

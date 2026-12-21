@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="urn:scm-4289:availability">
+  <soap:Body>
+    <tns:GetAvailabilityRequest>
+      <tns:resourceId>does-not-exist</tns:resourceId>
+    </tns:GetAvailabilityRequest>
+  </soap:Body>
+</soap:Envelope>

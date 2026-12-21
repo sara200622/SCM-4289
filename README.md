@@ -33,3 +33,17 @@ After a successful REST create, update or cancel, subscribers of that resource r
 
 - Console client: `run-ws-listener.cmd 4289-R1` (leave it open, then use the REST API in another window).
 - Automated test: `run-ws-selftest.cmd`
+
+## SOAP 1.1 (Service A)
+- Endpoint: `POST http://localhost:5001/soap`, WSDL: `http://localhost:5001/soap?wsdl` (source file: `contracts/availability.wsdl`).
+- Operation `GetAvailability` is read-only; Service A asks Service B over gRPC.
+- Errors are SOAP Faults sent with HTTP 500 (`soap:Client` for a bad request or unknown resource,
+  `soap:VersionMismatch` for SOAP 1.2, `soap:Server` when Service B is down).
+- SOAP has no JWT because it must stay internal (cluster only, reached with `kubectl port-forward`).
+- Executable XML requests: `soap/get-availability.xml` and `soap/invalid-resource.xml`
+```
+curl.exe -s -X POST http://localhost:5001/soap -H "Content-Type: text/xml; charset=utf-8" -H "SOAPAction: urn:scm-4289:availability/GetAvailability" --data-binary "@soap/get-availability.xml"
+curl.exe -s -X POST http://localhost:5001/soap -H "Content-Type: text/xml; charset=utf-8" -H "SOAPAction: urn:scm-4289:availability/GetAvailability" --data-binary "@soap/invalid-resource.xml"
+```
+- Automated test: `powershell -ExecutionPolicy Bypass -File tests\soap.ps1`
+- Implementation note: the SOAP 1.1 envelope handling is written by hand with System.Xml.Linq (no CoreWCF), to keep the code small.
