@@ -1,0 +1,67 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261223004441
+Username: TOQA\TOQA
+RunAs User: TOQA\TOQA
+Configuration Name: 
+Machine: TOQA (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+Process ID: 2448
+PSVersion: 5.1.26100.9711
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9711
+BuildVersion: 10.0.26100.9711
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is evidence\logs\07-grpc-failure.log
+PS C:\Users\TOQA\Downloads\SCM-4289-repo> .\tests\grpc-failure.ps1
+PART 1: both services are running
+[PASS] Reset data: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] Create a rental (3 x 2 = 6 credits): POST /api/rentals -> 201 (expected 201)
+       {"id":"d52907d4-4a4f-42b6-9616-b8a194be09e2","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:44:57.9866779Z"}
+
+PART 2: STOP Service B now. Click its window, press Ctrl+C, then Y.
+
+PS C:\Users\TOQA\Downloads\SCM-4289-repo> TerminatingError(Invoke-WebRequest): "The remote server returned an error: (503) Server Unavailable."
+[PASS] Create while B is down is rejected: POST /api/rentals -> 503 (expected 503)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Service unavailable","status":503,"detail":"The credits service is unavailable. No change was made."}
+PS C:\Users\TOQA\Downloads\SCM-4289-repo> TerminatingError(Invoke-WebRequest): "The remote server returned an error: (503) Server Unavailable."
+[PASS] Update while B is down is rejected: PUT /api/rentals/d52907d4-4a4f-42b6-9616-b8a194be09e2 -> 503 (expected 503)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Service unavailable","status":503,"detail":"The credits service is unavailable. No change was made."}
+PS C:\Users\TOQA\Downloads\SCM-4289-repo> TerminatingError(Invoke-WebRequest): "The remote server returned an error: (503) Server Unavailable."
+[PASS] Cancel while B is down is rejected: DELETE /api/rentals/d52907d4-4a4f-42b6-9616-b8a194be09e2 -> 503 (expected 503)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Service unavailable","status":503,"detail":"The credits service is unavailable. No change was made."}
+PS C:\Users\TOQA\Downloads\SCM-4289-repo> TerminatingError(Invoke-WebRequest): "The remote server returned an error: (503) Server Unavailable."
+[PASS] Read capacity while B is down: GET /api/resources/4289-R1 -> 503 (expected 503)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Service unavailable","status":503,"detail":"The credits service is unavailable. No change was made."}
+[PASS] SOAP gives a soap:Server Fault while B is down
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Server</faultcode>
+      <faultstring>The credits service is unavailable.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] The rental can still be read: GET /api/rentals/d52907d4-4a4f-42b6-9616-b8a194be09e2 -> 200 (expected 200)
+       {"id":"d52907d4-4a4f-42b6-9616-b8a194be09e2","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:44:57.9866779Z"}
+[PASS] Rental is unchanged: quantity 3, days 2, credits 6, Active
+[PASS] No new rental was stored (count 1 -> 1)
+
+PART 3: START Service B again (run-credits-service.cmd in its window).
+
+[PASS] Service A reconnects to Service B
+[PASS] Reset data after the test: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+
+ALL CHECKS PASSED
+PS C:\Users\TOQA\Downloads\SCM-4289-repo> Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261223004708
+**********************

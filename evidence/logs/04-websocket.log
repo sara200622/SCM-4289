@@ -1,0 +1,20 @@
+[PASS] Handshake without a token is rejected (The server returned status code '401' when status code '101' was expected.)
+[PASS] Handshake with an invalid token is rejected (The server returned status code '401' when status code '101' was expected.)
+[PASS] Reset data (REST) (HTTP 200)
+[PASS] Handshake with a valid token is accepted 
+[PASS] Invalid JSON gets an error {"type":"error","message":"Invalid JSON."}
+[PASS] Missing resourceId gets an error {"type":"error","message":"resourceId is required."}
+[PASS] Unknown resource gets an error {"type":"error","message":"Unknown resource \u0027nope\u0027."}
+[PASS] Subscribe to 4289-R3 is acknowledged {"type":"subscribed","resourceId":"4289-R3","remainingCapacity":4319,"user":"admin1"}
+[PASS] REST create returns 201 (HTTP 201)
+[PASS] Event RentalCreated (transaction, resource, remaining 4313) {"type":"RentalCreated","transactionId":"8d8762e1-9187-405e-b4ac-aa3a15d8e7ce","resourceId":"4289-R3","remainingCapacity":4313}
+[PASS] REST update returns 200 (HTTP 200)
+[PASS] Event RentalUpdated (remaining 4318) {"type":"RentalUpdated","transactionId":"8d8762e1-9187-405e-b4ac-aa3a15d8e7ce","resourceId":"4289-R3","remainingCapacity":4318}
+[PASS] REST cancel returns 204 (HTTP 204)
+[PASS] Event RentalCancelled (remaining 4319) {"type":"RentalCancelled","transactionId":"8d8762e1-9187-405e-b4ac-aa3a15d8e7ce","resourceId":"4289-R3","remainingCapacity":4319}
+[PASS] Rejected REST request returns 409 (HTTP 409)
+[PASS] No event after a rejected request 
+[PASS] Create on 4289-R1 returns 201 (HTTP 201)
+[PASS] No event for a resource that is not subscribed 
+
+ALL CHECKS PASSED

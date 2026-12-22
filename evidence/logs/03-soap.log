@@ -1,0 +1,95 @@
+[PASS] Reset data: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] WSDL is served at /soap?wsdl
+       HTTP 200
+[PASS] SOAP GetAvailability(4289-R1) = 4309
+       HTTP 200 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm-4289:availability">
+      <tns:resourceId>4289-R1</tns:resourceId>
+      <tns:remainingCapacity>4309</tns:remainingCapacity>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+[PASS] REST: create rental (3 x 2 = 6 credits): POST /api/rentals -> 201 (expected 201)
+       {"id":"5f25a0ce-7519-45d4-934b-0515cb70b1b6","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:23:01.7001506Z"}
+[PASS] SOAP now shows 4303 (reflects the REST transaction)
+       HTTP 200 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm-4289:availability">
+      <tns:resourceId>4289-R1</tns:resourceId>
+      <tns:remainingCapacity>4303</tns:remainingCapacity>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+[PASS] REST: cancel rental: DELETE /api/rentals/5f25a0ce-7519-45d4-934b-0515cb70b1b6 -> 204 (expected 204)
+[PASS] SOAP shows 4309 again after the REST cancel
+       HTTP 200 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm-4289:availability">
+      <tns:resourceId>4289-R1</tns:resourceId>
+      <tns:remainingCapacity>4309</tns:remainingCapacity>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Invalid resource ID gives a SOAP Fault (HTTP 500, soap:Client)
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>Unknown resource 'does-not-exist'.</faultstring>
+      <detail>
+        <tns:ResourceNotFound xmlns:tns="urn:scm-4289:availability">
+          <tns:resourceId>does-not-exist</tns:resourceId>
+        </tns:ResourceNotFound>
+      </detail>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Malformed XML gives a SOAP Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>The request is not well-formed XML.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Unknown operation gives a SOAP Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>Unknown operation 'DeleteEverything'. Supported: GetAvailabilityRequest.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Missing resourceId gives a SOAP Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>resourceId is required.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] SOAP 1.2 envelope gives a VersionMismatch Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:VersionMismatch</faultcode>
+      <faultstring>Only SOAP 1.1 is supported.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Capacity unchanged after the SOAP faults: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED

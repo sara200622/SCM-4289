@@ -1,0 +1,27 @@
+[PASS] Reset data (admin): POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] Missing token: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Garbage token: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Tampered signature: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Signed with another key: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Expired token: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Wrong issuer: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Wrong audience: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Valid user token can read: GET /api/resources/4289-R1 -> 200 (expected 200)
+       {"resourceId":"4289-R1","remainingCapacity":4309}
+[PASS] Valid user token can create: POST /api/rentals -> 201 (expected 201)
+       {"id":"596d515d-f11c-4188-ae24-a0615ddc7dbe","resourceId":"4289-R1","renter":"alice","quantity":1,"days":1,"credits":1,"status":"Active","createdAt":"2026-12-22T22:22:58.1268094Z"}
+[PASS] After user create: capacity of 4289-R1 = 4308 (expected 4308)
+[PASS] User cannot PUT: PUT /api/rentals/596d515d-f11c-4188-ae24-a0615ddc7dbe -> 403 (expected 403)
+[PASS] User cannot DELETE: DELETE /api/rentals/596d515d-f11c-4188-ae24-a0615ddc7dbe -> 403 (expected 403)
+[PASS] User cannot reset: POST /api/admin/reset -> 403 (expected 403)
+[PASS] Rental unchanged after 403: GET /api/rentals/596d515d-f11c-4188-ae24-a0615ddc7dbe -> 200 (expected 200)
+       {"id":"596d515d-f11c-4188-ae24-a0615ddc7dbe","resourceId":"4289-R1","renter":"alice","quantity":1,"days":1,"credits":1,"status":"Active","createdAt":"2026-12-22T22:22:58.1268094Z"}
+[PASS] rental unchanged: quantity 1, days 1, Active
+[PASS] Capacity unchanged after 403: capacity of 4289-R1 = 4308 (expected 4308)
+[PASS] Admin can PUT: PUT /api/rentals/596d515d-f11c-4188-ae24-a0615ddc7dbe -> 200 (expected 200)
+       {"id":"596d515d-f11c-4188-ae24-a0615ddc7dbe","resourceId":"4289-R1","renter":"alice","quantity":2,"days":2,"credits":4,"status":"Active","createdAt":"2026-12-22T22:22:58.1268094Z"}
+[PASS] Admin can DELETE: DELETE /api/rentals/596d515d-f11c-4188-ae24-a0615ddc7dbe -> 204 (expected 204)
+[PASS] Credits returned after admin delete: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED
