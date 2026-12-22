@@ -34,7 +34,9 @@ public static class RentalEndpoints
             errors["quantity"] = new[] { "quantity must be at least 1." };
         if (days < rules.MinDays || days > rules.MaxDays)
             errors["days"] = new[] { $"days must be from {rules.MinDays} to {rules.MaxDays}." };
-        return errors;
+if (quantity >= 1 && (long)quantity * days > int.MaxValue)
+    errors["quantity"] = new[] { "quantity is too large." };        
+return errors;
     }
 
     private static IResult MapError(RpcException ex) => ex.StatusCode switch
