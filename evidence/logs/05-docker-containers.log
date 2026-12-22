@@ -1,0 +1,67 @@
+===== docker ps ===== 
+CONTAINER ID   IMAGE                            COMMAND                  CREATED          STATUS          PORTS                                         NAMES
+dc121a45fb6e   scm-4289/rental-service:1.0.0    "dotnet RentalServic…"   17 seconds ago   Up 16 seconds   0.0.0.0:5001->5001/tcp, [::]:5001->5001/tcp   rental-service
+0a577e91435e   scm-4289/credits-service:1.0.0   "dotnet CreditsServi…"   17 seconds ago   Up 17 seconds   0.0.0.0:5002->5002/tcp, [::]:5002->5002/tcp   credits-service
+===== REST/gRPC test against the containers ===== 
+[PASS] Reset data: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] Initial capacity: capacity of 4289-R1 = 4309 (expected 4309)
+[PASS] Create rental (3 units x 2 days = 6 credits): POST /api/rentals -> 201 (expected 201)
+       {"id":"57685853-8cf9-4e7d-ad96-da3c393e3fc3","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T21:21:11.0111426Z"}
+[PASS] After create: capacity of 4289-R1 = 4303 (expected 4303)
+[PASS] Get by id: GET /api/rentals/57685853-8cf9-4e7d-ad96-da3c393e3fc3 -> 200 (expected 200)
+       {"id":"57685853-8cf9-4e7d-ad96-da3c393e3fc3","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T21:21:11.0111426Z"}
+[PASS] Get unknown id: GET /api/rentals/does-not-exist -> 404 (expected 404)
+[PASS] Days = 5 rejected (rule 1-4): POST /api/rentals -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Days = 0 rejected: POST /api/rentals -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Days = 4 accepted (boundary): POST /api/rentals -> 201 (expected 201)
+       {"id":"82d84773-19b7-4b74-bfaf-e3cd5fa50c9b","resourceId":"4289-R2","renter":"bob","quantity":1,"days":4,"credits":4,"status":"Active","createdAt":"2026-12-22T21:21:11.6646613Z"}
+[PASS] Unknown resource: POST /api/rentals -> 404 (expected 404)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not found","status":404,"detail":"Unknown resource 'nope'."}
+[PASS] Insufficient capacity: POST /api/rentals -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"Insufficient capacity: requested 5000, available 4303."}
+[PASS] Unchanged after rejected requests: capacity of 4289-R1 = 4303 (expected 4303)
+[PASS] Update to 2 x 4 = 8 credits: PUT /api/rentals/57685853-8cf9-4e7d-ad96-da3c393e3fc3 -> 200 (expected 200)
+       {"id":"57685853-8cf9-4e7d-ad96-da3c393e3fc3","resourceId":"4289-R1","renter":"alice","quantity":2,"days":4,"credits":8,"status":"Active","createdAt":"2026-12-22T21:21:11.0111426Z"}
+[PASS] After update: capacity of 4289-R1 = 4301 (expected 4301)
+[PASS] Update with days = 9 rejected: PUT /api/rentals/57685853-8cf9-4e7d-ad96-da3c393e3fc3 -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Update beyond capacity rejected: PUT /api/rentals/57685853-8cf9-4e7d-ad96-da3c393e3fc3 -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"Insufficient capacity: need 4992 more, available 4301."}
+[PASS] Unchanged after rejected update: capacity of 4289-R1 = 4301 (expected 4301)
+[PASS] Cancel rental: DELETE /api/rentals/57685853-8cf9-4e7d-ad96-da3c393e3fc3 -> 204 (expected 204)
+[PASS] After cancel (credits returned): capacity of 4289-R1 = 4309 (expected 4309)
+[PASS] Duplicate cancel rejected: DELETE /api/rentals/57685853-8cf9-4e7d-ad96-da3c393e3fc3 -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"This rental is already cancelled."}
+[PASS] Unchanged after duplicate cancel: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED
+===== container logs ===== 
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://0.0.0.0:5002
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /app
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'NotFound' with detail 'Unknown resource 'nope'.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'FailedPrecondition' with detail 'Insufficient capacity: requested 5000, available 4303.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'FailedPrecondition' with detail 'Insufficient capacity: need 4992 more, available 4301.' raised.
+warn: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]
+      Storing keys in a directory '/home/app/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {906bf74b-a95a-4f34-b5b8-8d0f5cd58e5f} may be persisted to storage in unencrypted form.
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://0.0.0.0:5001
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /app

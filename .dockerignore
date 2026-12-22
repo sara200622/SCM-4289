@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+.git/
+.vs/
+secrets/
+evidence/
+tools/ws-client/

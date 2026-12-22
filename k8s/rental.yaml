@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rental-service
+  namespace: scm-4289
+  labels:
+    app: rental-service
+spec:
+  replicas: 1   # the rentals are kept in memory, so one replica keeps them consistent
+  selector:
+    matchLabels:
+      app: rental-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: rental-service
+    spec:
+      containers:
+        - name: rental-service
+          image: scm-4289/rental-service:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5001
+          env:
+            # runtime service address: Kubernetes DNS name of the Service in the same namespace
+            - name: Services__B__Url
+              value: http://credits-service:5002
+            # signing key comes from a Secret (never stored in Git)
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: jwt-secret
+                  key: jwt-key
+          readinessProbe:
+            tcpSocket:
+              port: 5001
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 5001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rental-service
+  namespace: scm-4289
+spec:
+  type: ClusterIP   # reach it with: kubectl port-forward svc/rental-service 5001:5001 -n scm-4289
+  selector:
+    app: rental-service
+  ports:
+    - name: http
+      port: 5001
+      targetPort: 5001

@@ -1,0 +1,20 @@
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://0.0.0.0:5002
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\TOQA\Downloads\SCM-4289-repo\credits-service
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'NotFound' with detail 'Unknown resource 'nope'.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'FailedPrecondition' with detail 'Insufficient capacity: requested 5000, available 4303.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'FailedPrecondition' with detail 'Insufficient capacity: need 4992 more, available 4301.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'NotFound' with detail 'Unknown resource 'does-not-exist'.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'NotFound' with detail 'Unknown resource 'nope'.' raised.
+info: Grpc.AspNetCore.Server.ServerCallHandler[7]
+      Error status code 'FailedPrecondition' with detail 'Insufficient capacity: requested 99999, available 4319.' raised.

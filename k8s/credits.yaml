@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: credits-service
+  namespace: scm-4289
+  labels:
+    app: credits-service
+spec:
+  replicas: 1   # the data is kept in memory, so one replica keeps the capacity consistent
+  selector:
+    matchLabels:
+      app: credits-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: credits-service
+    spec:
+      containers:
+        - name: credits-service
+          image: scm-4289/credits-service:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5002
+          readinessProbe:
+            tcpSocket:
+              port: 5002
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 5002
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: credits-service
+  namespace: scm-4289
+spec:
+  type: ClusterIP   # internal only: gRPC is not exposed outside the cluster
+  selector:
+    app: credits-service
+  ports:
+    - name: grpc
+      port: 5002
+      targetPort: 5002

@@ -1,0 +1,346 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261223001334
+Username: TOQA\TOQA
+RunAs User: TOQA\TOQA
+Configuration Name: 
+Machine: TOQA (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File ci\pipeline.ps1
+Process ID: 7072
+PSVersion: 5.1.26100.9711
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9711
+BuildVersion: 10.0.26100.9711
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+===== STAGE: Commit =====
+Commit: 003daef
+
+WARNING: there are uncommitted changes (the pipeline builds the working tree)
+
+===== STAGE: Check that ports 5001 and 5002 are free =====
+
+===== STAGE: Build =====
+>> dotnet build credits-service
+
+===== STAGE: Build =====
+>> dotnet build credits-service
+
+Welcome to .NET 10.0!
+---------------------
+SDK Version: 10.0.405
+
+Telemetry
+---------
+The .NET tools collect usage data in order to help us improve your experience. It is collected by Microsoft and shared w
+ith the community. You can opt-out of telemetry by setting the DOTNET_CLI_TELEMETRY_OPTOUT environment variable to '1' o
+r 'true' using your favorite shell.
+
+Read more about .NET CLI Tools telemetry: https://aka.ms/dotnet-cli-telemetry
+
+----------------
+Installed an ASP.NET Core HTTPS development certificate.
+To trust the certificate, run 'dotnet dev-certs https --trust'
+Learn about HTTPS: https://aka.ms/dotnet-https
+
+----------------
+Write your first app: https://aka.ms/dotnet-hello-world
+Find out what's new: https://aka.ms/dotnet-whats-new
+Explore documentation: https://aka.ms/dotnet-docs
+Report issues and find source on GitHub: https://github.com/dotnet/core
+Use 'dotnet --help' to see available commands or visit: https://aka.ms/dotnet-cli
+--------------------------------------------------------------------------------------
+>> dotnet build rental-service
+
+>> dotnet build ws-client
+Telemetry
+---------
+The .NET tools collect usage data in order to help us improve your experience. It is collected by Microsoft and shared w
+ith the community. You can opt-out of telemetry by setting the DOTNET_CLI_TELEMETRY_OPTOUT environment variable to '1' o
+r 'true' using your favorite shell.
+
+Read more about .NET CLI Tools telemetry: https://aka.ms/dotnet-cli-telemetry
+
+----------------
+Installed an ASP.NET Core HTTPS development certificate.
+To trust the certificate, run 'dotnet dev-certs https --trust'
+Learn about HTTPS: https://aka.ms/dotnet-https
+
+----------------
+Write your first app: https://aka.ms/dotnet-hello-world
+Find out what's new: https://aka.ms/dotnet-whats-new
+Explore documentation: https://aka.ms/dotnet-docs
+Report issues and find source on GitHub: https://github.com/dotnet/core
+Use 'dotnet --help' to see available commands or visit: https://aka.ms/dotnet-cli
+--------------------------------------------------------------------------------------
+>> dotnet build rental-service
+Restore succeeded with 1 warning(s) in 84.5s
+    C:\Users\TOQA\Downloads\SCM-4289-repo\rental-service\RentalService.csproj : warning NU1903: Package 'Microsoft.Bcl.C
+ryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+  RentalService net10.0 succeeded with 1 warning(s) (3.0s) → rental-service\bin\Release\net10.0\RentalService.dll
+    C:\Users\TOQA\Downloads\SCM-4289-repo\rental-service\RentalService.csproj : warning NU1903: Package 'Microsoft.Bcl.C
+ryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+>> dotnet build ws-client
+
+===== STAGE: Start services for the tests =====
+
+===== STAGE: Test =====
+>> test suite: REST, business rules, capacity
+[PASS] Reset data: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] Initial capacity: capacity of 4289-R1 = 4309 (expected 4309)
+[PASS] Create rental (3 units x 2 days = 6 credits): POST /api/rentals -> 201 (expected 201)
+       {"id":"3b4d1788-b25e-4936-bde4-10c2c5039e7e","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:16:48.5688882Z"}
+[PASS] After create: capacity of 4289-R1 = 4303 (expected 4303)
+[PASS] Get by id: GET /api/rentals/3b4d1788-b25e-4936-bde4-10c2c5039e7e -> 200 (expected 200)
+       {"id":"3b4d1788-b25e-4936-bde4-10c2c5039e7e","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:16:48.5688882Z"}
+[PASS] Get unknown id: GET /api/rentals/does-not-exist -> 404 (expected 404)
+[PASS] Days = 5 rejected (rule 1-4): POST /api/rentals -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Days = 0 rejected: POST /api/rentals -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Days = 4 accepted (boundary): POST /api/rentals -> 201 (expected 201)
+       {"id":"0d8e778c-1159-4e6a-9d0a-225d274a20a9","resourceId":"4289-R2","renter":"bob","quantity":1,"days":4,"credits":4,"status":"Active","createdAt":"2026-12-22T22:16:48.9475978Z"}
+[PASS] Unknown resource: POST /api/rentals -> 404 (expected 404)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not found","status":404,"detail":"Unknown resource 'nope'."}
+[PASS] Insufficient capacity: POST /api/rentals -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"Insufficient capacity: requested 5000, available 4303."}
+[PASS] Unchanged after rejected requests: capacity of 4289-R1 = 4303 (expected 4303)
+[PASS] Update to 2 x 4 = 8 credits: PUT /api/rentals/3b4d1788-b25e-4936-bde4-10c2c5039e7e -> 200 (expected 200)
+       {"id":"3b4d1788-b25e-4936-bde4-10c2c5039e7e","resourceId":"4289-R1","renter":"alice","quantity":2,"days":4,"credits":8,"status":"Active","createdAt":"2026-12-22T22:16:48.5688882Z"}
+[PASS] After update: capacity of 4289-R1 = 4301 (expected 4301)
+[PASS] Update with days = 9 rejected: PUT /api/rentals/3b4d1788-b25e-4936-bde4-10c2c5039e7e -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Update beyond capacity rejected: PUT /api/rentals/3b4d1788-b25e-4936-bde4-10c2c5039e7e -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"Insufficient capacity: need 4992 more, available 4301."}
+[PASS] Unchanged after rejected update: capacity of 4289-R1 = 4301 (expected 4301)
+[PASS] Cancel rental: DELETE /api/rentals/3b4d1788-b25e-4936-bde4-10c2c5039e7e -> 204 (expected 204)
+[PASS] After cancel (credits returned): capacity of 4289-R1 = 4309 (expected 4309)
+[PASS] Duplicate cancel rejected: DELETE /api/rentals/3b4d1788-b25e-4936-bde4-10c2c5039e7e -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"This rental is already cancelled."}
+[PASS] Unchanged after duplicate cancel: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED
+>> test suite: JWT and roles
+[PASS] Reset data (admin): POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] Missing token: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Garbage token: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Tampered signature: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Signed with another key: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Expired token: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Wrong issuer: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Wrong audience: GET /api/resources/4289-R1 -> 401 (expected 401)
+[PASS] Valid user token can read: GET /api/resources/4289-R1 -> 200 (expected 200)
+       {"resourceId":"4289-R1","remainingCapacity":4309}
+[PASS] Valid user token can create: POST /api/rentals -> 201 (expected 201)
+       {"id":"8b68cdce-efee-4b24-8dd7-9746af12a86c","resourceId":"4289-R1","renter":"alice","quantity":1,"days":1,"credits":1,"status":"Active","createdAt":"2026-12-22T22:16:52.9699841Z"}
+[PASS] After user create: capacity of 4289-R1 = 4308 (expected 4308)
+[PASS] User cannot PUT: PUT /api/rentals/8b68cdce-efee-4b24-8dd7-9746af12a86c -> 403 (expected 403)
+[PASS] User cannot DELETE: DELETE /api/rentals/8b68cdce-efee-4b24-8dd7-9746af12a86c -> 403 (expected 403)
+[PASS] User cannot reset: POST /api/admin/reset -> 403 (expected 403)
+[PASS] Rental unchanged after 403: GET /api/rentals/8b68cdce-efee-4b24-8dd7-9746af12a86c -> 200 (expected 200)
+       {"id":"8b68cdce-efee-4b24-8dd7-9746af12a86c","resourceId":"4289-R1","renter":"alice","quantity":1,"days":1,"credits":1,"status":"Active","createdAt":"2026-12-22T22:16:52.9699841Z"}
+[PASS] rental unchanged: quantity 1, days 1, Active
+[PASS] Capacity unchanged after 403: capacity of 4289-R1 = 4308 (expected 4308)
+[PASS] Admin can PUT: PUT /api/rentals/8b68cdce-efee-4b24-8dd7-9746af12a86c -> 200 (expected 200)
+       {"id":"8b68cdce-efee-4b24-8dd7-9746af12a86c","resourceId":"4289-R1","renter":"alice","quantity":2,"days":2,"credits":4,"status":"Active","createdAt":"2026-12-22T22:16:52.9699841Z"}
+[PASS] Admin can DELETE: DELETE /api/rentals/8b68cdce-efee-4b24-8dd7-9746af12a86c -> 204 (expected 204)
+[PASS] Credits returned after admin delete: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED
+>> test suite: SOAP
+[PASS] Reset data: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] WSDL is served at /soap?wsdl
+       HTTP 200
+[PASS] SOAP GetAvailability(4289-R1) = 4309
+       HTTP 200 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm-4289:availability">
+      <tns:resourceId>4289-R1</tns:resourceId>
+      <tns:remainingCapacity>4309</tns:remainingCapacity>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+[PASS] REST: create rental (3 x 2 = 6 credits): POST /api/rentals -> 201 (expected 201)
+       {"id":"3f065015-fcda-409a-b411-511bce81ec1d","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:16:56.5879075Z"}
+[PASS] SOAP now shows 4303 (reflects the REST transaction)
+       HTTP 200 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm-4289:availability">
+      <tns:resourceId>4289-R1</tns:resourceId>
+      <tns:remainingCapacity>4303</tns:remainingCapacity>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+[PASS] REST: cancel rental: DELETE /api/rentals/3f065015-fcda-409a-b411-511bce81ec1d -> 204 (expected 204)
+[PASS] SOAP shows 4309 again after the REST cancel
+       HTTP 200 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm-4289:availability">
+      <tns:resourceId>4289-R1</tns:resourceId>
+      <tns:remainingCapacity>4309</tns:remainingCapacity>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Invalid resource ID gives a SOAP Fault (HTTP 500, soap:Client)
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>Unknown resource 'does-not-exist'.</faultstring>
+      <detail>
+        <tns:ResourceNotFound xmlns:tns="urn:scm-4289:availability">
+          <tns:resourceId>does-not-exist</tns:resourceId>
+        </tns:ResourceNotFound>
+      </detail>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Malformed XML gives a SOAP Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>The request is not well-formed XML.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Unknown operation gives a SOAP Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>Unknown operation 'DeleteEverything'. Supported: GetAvailabilityRequest.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Missing resourceId gives a SOAP Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>resourceId is required.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] SOAP 1.2 envelope gives a VersionMismatch Fault
+       HTTP 500 <?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:VersionMismatch</faultcode>
+      <faultstring>Only SOAP 1.1 is supported.</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+[PASS] Capacity unchanged after the SOAP faults: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED
+>> test suite: WebSocket
+[PASS] Handshake without a token is rejected (The server returned status code '401' when status code '101' was expected.)
+[PASS] Handshake with an invalid token is rejected (The server returned status code '401' when status code '101' was expected.)
+[PASS] Reset data (REST) (HTTP 200)
+[PASS] Handshake with a valid token is accepted 
+[PASS] Invalid JSON gets an error {"type":"error","message":"Invalid JSON."}
+[PASS] Missing resourceId gets an error {"type":"error","message":"resourceId is required."}
+[PASS] Unknown resource gets an error {"type":"error","message":"Unknown resource \u0027nope\u0027."}
+[PASS] Subscribe to 4289-R3 is acknowledged {"type":"subscribed","resourceId":"4289-R3","remainingCapacity":4319,"user":"admin1"}
+[PASS] REST create returns 201 (HTTP 201)
+[PASS] Event RentalCreated (transaction, resource, remaining 4313) {"type":"RentalCreated","transactionId":"62c42b9b-0d88-4ae2-98a6-0fa9612a682e","resourceId":"4289-R3","remainingCapacity":4313}
+[PASS] REST update returns 200 (HTTP 200)
+[PASS] Event RentalUpdated (remaining 4318) {"type":"RentalUpdated","transactionId":"62c42b9b-0d88-4ae2-98a6-0fa9612a682e","resourceId":"4289-R3","remainingCapacity":4318}
+[PASS] REST cancel returns 204 (HTTP 204)
+[PASS] Event RentalCancelled (remaining 4319) {"type":"RentalCancelled","transactionId":"62c42b9b-0d88-4ae2-98a6-0fa9612a682e","resourceId":"4289-R3","remainingCapacity":4319}
+[PASS] Rejected REST request returns 409 (HTTP 409)
+[PASS] No event after a rejected request 
+[PASS] Create on 4289-R1 returns 201 (HTTP 201)
+[PASS] No event for a resource that is not subscribed 
+
+ALL CHECKS PASSED
+
+===== STAGE: Stop the test services =====
+
+===== STAGE: Build Docker images =====
+>> docker build credits-service
+
+>> docker build rental-service
+
+
+===== STAGE: Load images into kind and deploy =====
+>> Use the cluster
+
+>> Load credits image into the cluster
+
+>> Load rental image into the cluster
+
+>> Create namespace scm-4289
+
+>> Create Secret jwt-secret from secrets\jwt-key.txt
+
+>> Apply Deployments and Services with image tag 1.0.0-003daef
+
+
+>> Wait for credits-service
+
+>> Wait for rental-service
+
+>> Show pods and services
+
+DEPLOY OK
+
+===== STAGE: Verify the deployed services =====
+>> test suite: REST against the cluster
+[PASS] Reset data: POST /api/admin/reset -> 200 (expected 200)
+       {"message":"Data reset to the initial configuration."}
+[PASS] Initial capacity: capacity of 4289-R1 = 4309 (expected 4309)
+[PASS] Create rental (3 units x 2 days = 6 credits): POST /api/rentals -> 201 (expected 201)
+       {"id":"9448f5f4-bf86-49c2-bb69-7b1db26a911d","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:18:01.2885731Z"}
+[PASS] After create: capacity of 4289-R1 = 4303 (expected 4303)
+[PASS] Get by id: GET /api/rentals/9448f5f4-bf86-49c2-bb69-7b1db26a911d -> 200 (expected 200)
+       {"id":"9448f5f4-bf86-49c2-bb69-7b1db26a911d","resourceId":"4289-R1","renter":"alice","quantity":3,"days":2,"credits":6,"status":"Active","createdAt":"2026-12-22T22:18:01.2885731Z"}
+[PASS] Get unknown id: GET /api/rentals/does-not-exist -> 404 (expected 404)
+[PASS] Days = 5 rejected (rule 1-4): POST /api/rentals -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Days = 0 rejected: POST /api/rentals -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Days = 4 accepted (boundary): POST /api/rentals -> 201 (expected 201)
+       {"id":"7bc96053-64ce-4ade-8cf2-af55ce8b2734","resourceId":"4289-R2","renter":"bob","quantity":1,"days":4,"credits":4,"status":"Active","createdAt":"2026-12-22T22:18:02.0120042Z"}
+[PASS] Unknown resource: POST /api/rentals -> 404 (expected 404)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not found","status":404,"detail":"Unknown resource 'nope'."}
+[PASS] Insufficient capacity: POST /api/rentals -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"Insufficient capacity: requested 5000, available 4303."}
+[PASS] Unchanged after rejected requests: capacity of 4289-R1 = 4303 (expected 4303)
+[PASS] Update to 2 x 4 = 8 credits: PUT /api/rentals/9448f5f4-bf86-49c2-bb69-7b1db26a911d -> 200 (expected 200)
+       {"id":"9448f5f4-bf86-49c2-bb69-7b1db26a911d","resourceId":"4289-R1","renter":"alice","quantity":2,"days":4,"credits":8,"status":"Active","createdAt":"2026-12-22T22:18:01.2885731Z"}
+[PASS] After update: capacity of 4289-R1 = 4301 (expected 4301)
+[PASS] Update with days = 9 rejected: PUT /api/rentals/9448f5f4-bf86-49c2-bb69-7b1db26a911d -> 400 (expected 400)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"days":["days must be from 1 to 4."]}}
+[PASS] Update beyond capacity rejected: PUT /api/rentals/9448f5f4-bf86-49c2-bb69-7b1db26a911d -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"Insufficient capacity: need 4992 more, available 4301."}
+[PASS] Unchanged after rejected update: capacity of 4289-R1 = 4301 (expected 4301)
+[PASS] Cancel rental: DELETE /api/rentals/9448f5f4-bf86-49c2-bb69-7b1db26a911d -> 204 (expected 204)
+[PASS] After cancel (credits returned): capacity of 4289-R1 = 4309 (expected 4309)
+[PASS] Duplicate cancel rejected: DELETE /api/rentals/9448f5f4-bf86-49c2-bb69-7b1db26a911d -> 409 (expected 409)
+       {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"This rental is already cancelled."}
+[PASS] Unchanged after duplicate cancel: capacity of 4289-R1 = 4309 (expected 4309)
+
+ALL CHECKS PASSED
+
+PIPELINE SUCCEEDED for commit 003daef
+**********************
+Windows PowerShell transcript end
+End time: 20261223001803
+**********************

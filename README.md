@@ -64,3 +64,28 @@ All suites need Service B and Service A running.
 - ASP.NET Core, Grpc.AspNetCore / Grpc.Net.Client / Google.Protobuf / Grpc.Tools, Microsoft.AspNetCore.Authentication.JwtBearer (NuGet packages).
 - Swagger UI (swagger-ui-dist 5.17.14) loaded from the jsDelivr CDN for the `/swagger` page.
 - The code and tests were written with the help of an AI assistant (Claude, by Anthropic), then run, tested and reviewed by the author.
+
+## Docker (Task 6a)
+Two Dockerfiles (multi-stage, built from the repository root): `credits-service/Dockerfile` and `rental-service/Dockerfile`.
+Images are version tagged `scm-4289/credits-service:1.0.0` and `scm-4289/rental-service:1.0.0`.
+1. `docker-build.cmd` builds both images
+2. `docker-run.cmd` runs both containers on the network `scm-4289-net` (stop the local services first).
+   Service A finds Service B at `http://credits-service:5002` (variable `Services__B__Url`) and gets the signing key from `Jwt__Key`.
+3. `docker-verify.cmd` runs the REST/gRPC test against the containers and saves `evidence\logs\05-docker-containers.log`.
+   The test only passes if Service A talks to Service B inside the Docker network.
+4. `docker-stop.cmd` removes the containers.
+
+## Kubernetes (Task 6b)
+Local cluster with kind (`kind create cluster --name scm-4289`), namespace `scm-4289`.
+- `k8s/namespace.yaml`, `k8s/credits.yaml`, `k8s/rental.yaml` (Deployment + Service each, ClusterIP, readiness/liveness probes).
+- The runtime address of Service B is the Kubernetes DNS name `http://credits-service:5002`.
+- The JWT key is a Secret (`jwt-secret`) created by `k8s/deploy.ps1` from `secrets\jwt-key.txt` (`k8s/secret.example.yaml` is only a template).
+- gRPC and SOAP are not exposed outside the cluster. Reach Service A with `kubectl port-forward svc/rental-service 5001:5001 -n scm-4289`.
+- Deploy: `powershell -ExecutionPolicy Bypass -File k8s\deploy.ps1`
+- Pod replacement: `k8s\pod-replacement.ps1`. Rolling update: `k8s\rolling-update.ps1 -Tag 1.0.1`.
+- Each service has one replica because the data is kept in memory.
+
+## Local CI/CD pipeline (Task 6c)
+`run-pipeline.cmd` (manual trigger) runs `ci/pipeline.ps1` on the current Git commit:
+build, test (REST, JWT, SOAP, WebSocket), build the images, load them into kind, deploy, and verify through port-forward.
+It stops at the first failure and writes the log to `evidence\logs\pipeline-<time>.log`.
