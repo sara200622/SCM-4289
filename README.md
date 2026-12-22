@@ -47,3 +47,20 @@ curl.exe -s -X POST http://localhost:5001/soap -H "Content-Type: text/xml; chars
 ```
 - Automated test: `powershell -ExecutionPolicy Bypass -File tests\soap.ps1`
 - Implementation note: the SOAP 1.1 envelope handling is written by hand with System.Xml.Linq (no CoreWCF), to keep the code small.
+
+## API documentation (OpenAPI / Swagger)
+- File: `contracts/openapi.yaml` (request and response examples included)
+- With Service A running: Swagger UI at `http://localhost:5001/swagger`, raw file at `http://localhost:5001/openapi.yaml`.
+  Use the Authorize button with a token from `tools\make-token.ps1`.
+
+## Tests
+All suites need Service B and Service A running.
+- `run-all-tests.cmd` runs the REST, JWT/roles, SOAP and WebSocket suites and saves labelled logs in `evidence\logs`.
+- `powershell -ExecutionPolicy Bypass -File tests\grpc-failure.ps1` is the gRPC failure test. It asks you to stop and restart Service B,
+  and checks that failed operations return 503 and leave the state unchanged.
+- Business-rule boundaries (days 0, 1, 4, 5), insufficient capacity and duplicate cancel are in `tests\smoke.ps1`.
+
+## Sources of external code and tools
+- ASP.NET Core, Grpc.AspNetCore / Grpc.Net.Client / Google.Protobuf / Grpc.Tools, Microsoft.AspNetCore.Authentication.JwtBearer (NuGet packages).
+- Swagger UI (swagger-ui-dist 5.17.14) loaded from the jsDelivr CDN for the `/swagger` page.
+- The code and tests were written with the help of an AI assistant (Claude, by Anthropic), then run, tested and reviewed by the author.

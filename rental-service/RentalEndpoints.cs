@@ -12,6 +12,7 @@ public static class RentalEndpoints
         // Every /api request needs a valid JWT. PUT, DELETE and reset also need the "admin" role.
         var api = app.MapGroup("/api").RequireAuthorization();
 
+        api.MapGet("/rentals", ListAll);
         api.MapPost("/rentals", Create);
         api.MapGet("/rentals/{id}", GetById);
         api.MapPut("/rentals/{id}", Update).RequireAuthorization("AdminOnly");
@@ -94,6 +95,9 @@ public static class RentalEndpoints
         }
         finally { store.Gate.Release(); }
     }
+
+    private static IResult ListAll(RentalStore store) =>
+        Results.Ok(store.Items.Values.OrderBy(t => t.CreatedAt).ToList());
 
     private static IResult GetById(string id, RentalStore store) =>
         store.Items.TryGetValue(id, out var tx) ? Results.Ok(tx) : Results.NotFound();

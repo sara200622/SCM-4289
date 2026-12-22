@@ -1,0 +1,253 @@
+openapi: 3.0.3
+info:
+  title: SCM-4289 Equipment Rental API (Service A)
+  version: 1.0.0
+  description: |
+    Rental transactions for assignment 4289 (Equipment: Rental / Rental credits).
+    Service A keeps the transactions. The capacity (rental credits) is owned by Service B and reached over gRPC.
+
+    **Business rule:** credits = quantity x days, and the rental days must be from 1 to 4.
+
+    **Security:** every `/api` request needs a JWT (`Authorization: Bearer <token>`).
+    PUT, DELETE and `/api/admin/reset` also need the `admin` role (a valid user token gets HTTP 403).
+    Create a test token with `tools\make-token.ps1` and paste it in the Authorize button.
+
+    **Other interfaces of Service A:** SOAP 1.1 at `/soap` (WSDL at `/soap?wsdl`) and WebSocket at `/ws`.
+    They are described in the README.
+servers:
+  - url: http://localhost:5001
+security:
+  - bearerAuth: []
+tags:
+  - name: Rentals
+  - name: Resources
+  - name: Admin
+paths:
+  /api/rentals:
+    get:
+      tags: [Rentals]
+      summary: List all rentals
+      responses:
+        '200':
+          description: All rentals, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Rental' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Rentals]
+      summary: Create a rental (reserves quantity x days credits in Service B)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RentalRequest' }
+            example:
+              resourceId: 4289-R1
+              quantity: 3
+              days: 2
+              renter: alice
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              description: URL of the new rental
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rental' }
+              example:
+                id: 2af5203f-45b4-4b27-88c2-21c5629b6057
+                resourceId: 4289-R1
+                renter: alice
+                quantity: 3
+                days: 2
+                credits: 6
+                status: Active
+                createdAt: '2026-12-21T10:27:07Z'
+        '400':
+          description: Validation error (for example days outside 1 to 4)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ValidationProblem' }
+              example:
+                title: One or more validation errors occurred.
+                status: 400
+                errors:
+                  days: [ 'days must be from 1 to 4.' ]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Unknown resource
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { title: Not found, status: 404, detail: "Unknown resource 'nope'." }
+        '409':
+          description: Insufficient capacity
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { title: Conflict, status: 409, detail: 'Insufficient capacity: requested 5000, available 4303.' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/rentals/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: 2af5203f-45b4-4b27-88c2-21c5629b6057
+    get:
+      tags: [Rentals]
+      summary: Get a rental by ID
+      responses:
+        '200':
+          description: The rental
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rental' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Rental not found }
+    put:
+      tags: [Rentals]
+      summary: Update quantity or days of an active rental (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RentalUpdateRequest' }
+            example: { quantity: 2, days: 4, renter: alice }
+      responses:
+        '200':
+          description: Updated (credits are now quantity x days)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rental' }
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ValidationProblem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Rental not found }
+        '409':
+          description: Insufficient capacity, or the rental is already cancelled
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      tags: [Rentals]
+      summary: Cancel a rental and give its credits back (admin only)
+      responses:
+        '204': { description: Cancelled }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Rental not found }
+        '409':
+          description: The rental is already cancelled (a duplicate release is refused)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/resources/{resourceId}:
+    get:
+      tags: [Resources]
+      summary: Remaining capacity of a resource (read from Service B over gRPC)
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema: { type: string }
+          example: 4289-R1
+      responses:
+        '200':
+          description: Remaining capacity
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resource' }
+              example: { resourceId: 4289-R1, remainingCapacity: 4303 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown resource }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/admin/reset:
+    post:
+      tags: [Admin]
+      summary: Reset all data to the initial configuration (admin only)
+      responses:
+        '200':
+          description: Data reset
+          content:
+            application/json:
+              example: { message: Data reset to the initial configuration. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing, invalid, expired or wrongly signed token (also wrong issuer or audience)
+    Forbidden:
+      description: Valid token, but the admin role is required
+    ServiceUnavailable:
+      description: Service B (credits) is unavailable. Nothing was changed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { title: Service unavailable, status: 503, detail: The credits service is unavailable. No change was made. }
+  schemas:
+    RentalRequest:
+      type: object
+      required: [resourceId, quantity, days, renter]
+      properties:
+        resourceId: { type: string, example: 4289-R1 }
+        quantity: { type: integer, minimum: 1, example: 3 }
+        days: { type: integer, minimum: 1, maximum: 4, example: 2 }
+        renter: { type: string, example: alice }
+    RentalUpdateRequest:
+      type: object
+      required: [quantity, days, renter]
+      properties:
+        quantity: { type: integer, minimum: 1, example: 2 }
+        days: { type: integer, minimum: 1, maximum: 4, example: 4 }
+        renter: { type: string, example: alice }
+    Rental:
+      type: object
+      properties:
+        id: { type: string }
+        resourceId: { type: string }
+        renter: { type: string }
+        quantity: { type: integer }
+        days: { type: integer }
+        credits: { type: integer, description: quantity x days }
+        status: { type: string, enum: [Active, Cancelled] }
+        createdAt: { type: string, format: date-time }
+    Resource:
+      type: object
+      properties:
+        resourceId: { type: string }
+        remainingCapacity: { type: integer }
+    Problem:
+      type: object
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    ValidationProblem:
+      type: object
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
